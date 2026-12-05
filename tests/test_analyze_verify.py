@@ -476,10 +476,11 @@ class TestCache(Base):
 		self.assertNotIn("reused_from", self.check(v, "ruff"))
 
 
-REAL = os.path.expanduser("~/frappe/frappe-bench/apps/komex_mes")
+# Optional read-only smoke test against a real app repo: FRAPPE_HARNESS_REAL_APP=/path/to/bench/apps/<app>
+REAL = os.path.expanduser(os.environ.get("FRAPPE_HARNESS_REAL_APP", ""))
 
 
-@unittest.skipUnless(os.path.isfile(os.path.join(REAL, ".frappe-harness.toml")), "real app not present")
+@unittest.skipUnless(REAL and os.path.isfile(os.path.join(REAL, ".frappe-harness.toml")), "FRAPPE_HARNESS_REAL_APP not set")
 class TestRealAppReadOnly(unittest.TestCase):
 	def porcelain(self):
 		return subprocess.run(["git", "-C", REAL, "status", "--porcelain", "-uall"], capture_output=True, text=True).stdout
@@ -509,7 +510,7 @@ class TestRealAppReadOnly(unittest.TestCase):
 				pass
 		for sec in secrets:
 			self.assertNotIn(sec, out + err + out2 + err2)
-		sys.stderr.write("\nINSPECT komex_mes: %.2fs; secrets checked: %d\n" % (dt, len(secrets)))
+		sys.stderr.write("\nINSPECT %s: %.2fs; secrets checked: %d\n" % (os.path.basename(REAL), dt, len(secrets)))
 
 
 if __name__ == "__main__":
